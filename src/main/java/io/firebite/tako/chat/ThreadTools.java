@@ -51,8 +51,8 @@ final class ThreadTools implements McpTools {
   static final String STOP = "stop_thread";
   static final String WATCH = "watch_pull_request";
   static final String UNWATCH = "unwatch_pull_request";
-  private static final long DEFAULT_WAIT_SECONDS = 300;
-  private static final long MAX_WAIT_SECONDS = 3600;
+  /** Claude Code drops an HTTP tool call after 60 seconds without an answer, so a wait returns before that. */
+  private static final long MAX_WAIT_SECONDS = 55;
   /** About 10k tokens, below what agents take from one tool result. */
   private static final int MAX_CONVERSATION_CHARS = 40_000;
   private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -123,7 +123,7 @@ final class ThreadTools implements McpTools {
     sendProperties.add(WAKE, wake);
 
     JsonObject timeout = property("integer", "How long to wait at most, from 1 to " + MAX_WAIT_SECONDS
-      + ". Defaults to " + DEFAULT_WAIT_SECONDS + ".");
+      + ". Defaults to " + MAX_WAIT_SECONDS + ". For longer work, pass wake to create_thread or send_to_thread and end your turn.");
     JsonObject waitProperties = threadIdProperties.deepCopy();
     waitProperties.add(TIMEOUT, timeout);
 
@@ -489,7 +489,7 @@ final class ThreadTools implements McpTools {
   private static long waitSeconds(JsonObject arguments) {
     return Json.isNumber(arguments, TIMEOUT)
       ? Math.clamp(Json.number(arguments, TIMEOUT), 1, MAX_WAIT_SECONDS)
-      : DEFAULT_WAIT_SECONDS;
+      : MAX_WAIT_SECONDS;
   }
 
   private String stop(JsonObject arguments) throws McpToolException {
